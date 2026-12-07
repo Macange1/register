@@ -34,7 +34,7 @@ form{display:flex;flex-direction:column;gap:9px}.fin{display:flex;gap:8px;justif
 @media(max-width:640px){nav button{font-size:12px;padding:6px 5px}.lg{display:none}.sm{display:inline}}
 .pw{position:relative;display:block;width:100%}.pw input{width:100%;box-sizing:border-box;padding-right:46px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:19px;line-height:1;padding:8px 10px;cursor:pointer;width:auto}
 </style></head><body><main>
-<section id="login" class="card"><h1>Register</h1><h2 id="ltit" style="margin-top:14px">Iniciar sesión</h2><form id="fl"><input name="username" placeholder="Usuario" autocomplete="username" maxlength="30" required><input name="password" type="password" placeholder="Contraseña (mínimo 4)" autocomplete="current-password" minlength="4" required><label><input type="checkbox" name="recordar" checked> Mantener mi sesión iniciada</label><button class="pri" id="lbtn">Entrar</button></form><button type="button" id="cambiar">Crear mi cuenta</button><button type="button" id="olvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><div id="lmsg" class="neg" role="alert"></div><small>La cuenta y los datos quedan solo en este navegador.</small></section>
+<section id="login" class="card"><h1>Register</h1><h2 id="ltit" style="margin-top:14px">Iniciar sesión</h2><form id="fl"><input name="username" placeholder="Usuario" autocomplete="username" maxlength="30" required><input name="password" type="password" placeholder="Contraseña (mínimo 4)" autocomplete="current-password" minlength="4" required><label><input type="checkbox" name="recordar" checked> Mantener mi sesión iniciada</label><button class="pri" id="lbtn">Entrar</button></form><button type="button" id="cambiar">Crear mi cuenta</button><button type="button" id="olvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><button type="button" id="traer" class="mini" style="margin:6px auto 0">Traer mis datos de otro dispositivo</button><div id="lmsg" class="neg" role="alert"></div><small>La cuenta y los datos quedan solo en este navegador.</small></section>
 <div id="app" hidden>
 <header><h1 id="logo" role="button" tabindex="0" title="Ir al inicio" style="cursor:pointer">◉ Register</h1><button id="fecha"></button><button id="umenu" class="mini" aria-label="Cuenta: usuario y contraseña">⋮</button><button id="salir" class="mini">Cerrar sesión</button></header>
 <div id="aviso" class="neg" role="alert"></div>
@@ -297,8 +297,8 @@ function grafica(c,tit,pts){const s=el("section","sec");s.append(el("b","",tit))
 function pintarIndice(){const B=$("v-indice");B.textContent="";B.append(atras("Índice",()=>ver("inicio")));const c=el("div","idx"),h=el("div","cen");const ch=el("div","chips");[["30","30 días"],["90","90 días"],["todo","Todo"]].forEach(([k,t])=>ch.append(boton(t,()=>{rango=k;pintarIndice()},rango===k?"mini on":"mini")));h.append(ch);c.append(h);
  grafica(c,"Dinero total (lo que puedes gastar)",serieDisp());grafica(c,"Ahorro (con el valor del Bitcoin)",serieAh());B.append(c)}
 /* cuentas */
-$("umenu").onclick=()=>{const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="u1">Cambiar nombre de usuario</button><button type="button" id="u2">Cambiar contraseña</button>'+(Object.keys(cuentas()).length>1?'<button type="button" id="u4" class="neg">Eliminar las demás cuentas</button>':"")+'<button type="button" id="u3">Cancelar</button></div>';
- d.querySelector("h2").textContent="Cuenta: "+usuario;$("u3").onclick=()=>d.close();$("u2").onclick=()=>{d.close();$("clave").click()};$("u1").onclick=()=>{d.close();cambiarUsuario()};if($("u4"))$("u4").onclick=()=>{d.close();borrarOtras()};d.showModal()};
+$("umenu").onclick=()=>{const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="u1">Cambiar nombre de usuario</button><button type="button" id="u2">Cambiar contraseña</button><button type="button" id="u5">Pasar mis datos a otro dispositivo</button>'+(Object.keys(cuentas()).length>1?'<button type="button" id="u4" class="neg">Eliminar las demás cuentas</button>':"")+'<button type="button" id="u3">Cancelar</button></div>';
+ d.querySelector("h2").textContent="Cuenta: "+usuario;$("u3").onclick=()=>d.close();$("u5").onclick=()=>{d.close();exportarDatos()};$("u2").onclick=()=>{d.close();$("clave").click()};$("u1").onclick=()=>{d.close();cambiarUsuario()};if($("u4"))$("u4").onclick=()=>{d.close();borrarOtras()};d.showModal()};
 function borrarOtras(){const otras=Object.keys(cuentas()).filter(u=>u!==usuario);if(!otras.length)return;
  wInicio("Eliminar las demás cuentas",b=>{wTexto(b,"Se conserva solo la cuenta «"+usuario+"». Se eliminarán estas cuentas con TODOS sus movimientos y ahorros:");
   const l=el("b","",otras.join(", "));l.style.cssText="display:block;margin:6px 0";b.append(l);wTexto(b,"No se puede deshacer. Para confirmar escribe ELIMINAR.");
@@ -313,6 +313,26 @@ function cambiarUsuario(){panel("Cambiar nombre de usuario",'<small>Tus movimien
  try{ks.forEach(k=>{localStorage.setItem(nk(k),localStorage.getItem(k));hechos.push(nk(k))})}catch(e){hechos.forEach(k=>localStorage.removeItem(k));return"No se pudo cambiar el usuario (sin espacio en el navegador)."}
  c[n]=c[old];delete c[old];poner("register-cuentas",c);ks.forEach(k=>localStorage.removeItem(k));if(localStorage.getItem("register-sesion")===old)localStorage.setItem("register-sesion",n);
  usuario=n;$("hola").textContent="Hola, bienvenido, "+n.charAt(0).toUpperCase()+n.slice(1);cargar()})}
+
+/* pasar datos entre dispositivos */
+function exportarDatos(){const u=usuario,c=cuentas();if(!u||!c[u])return;
+ const datos={};Object.keys(localStorage).filter(k=>k.startsWith("register-u-"+u+"-")||k==="register-cfg-"+u).forEach(k=>datos[k]=localStorage.getItem(k));
+ const pk={};["register-btc","register-precios"].forEach(k=>{const v=localStorage.getItem(k);if(v)pk[k]=v});
+ const cod="REG1:"+btoa(unescape(encodeURIComponent(JSON.stringify({u,cuenta:c[u],datos,pk}))));
+ panel("Pasar mis datos",'<small>Toca «Copiar código», mándatelo (WhatsApp, Notas) y en el otro dispositivo usa «Traer mis datos de otro dispositivo». Tu contraseña es la misma allá.</small><textarea name="c" rows="5" readonly></textarea>',"Copiar código",async()=>{
+  try{await navigator.clipboard.writeText(cod)}catch(e){const t=$("dlg").querySelector("textarea");t.focus();t.select();return"Selecciona todo el texto de arriba y cópialo manualmente."}});
+ $("dlg").querySelector("textarea").value=cod}
+function traerDatos(){panel("Traer mis datos",'<small>Pega aquí el código que copiaste en el otro dispositivo. Si ya existe ese usuario aquí, sus datos se reemplazan.</small><textarea name="c" rows="5" placeholder="REG1:..." autocomplete="off" required></textarea>',"Traer datos",v=>{
+  let o;try{const t=v.c.trim();if(!t.startsWith("REG1:"))throw 0;o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))))}catch(e){return"El código no es válido. Cópialo completo, desde REG1:"}
+  const u=o&&o.u;if(!u||!/^[a-z0-9ñ_.]{3,30}$/.test(u)||!o.cuenta||!o.cuenta.h||!o.datos)return"El código no es válido.";
+  const pre="register-u-"+u+"-",cf="register-cfg-"+u;
+  for(const k of Object.keys(o.datos))if(!(k.startsWith(pre)||k===cf))return"El código no es válido.";
+  Object.keys(localStorage).filter(k=>k.startsWith(pre)||k===cf).forEach(k=>localStorage.removeItem(k));
+  Object.entries(o.datos).forEach(([k,x])=>localStorage.setItem(k,x));
+  Object.entries(o.pk||{}).forEach(([k,x])=>{if(k==="register-btc"||k==="register-precios")localStorage.setItem(k,x)});
+  const c=cuentas();c[u]=o.cuenta;poner("register-cuentas",c);
+  if(usuario===u)cargar();else if(!usuario){modo(false);$("fl").username.value=u;$("fl").password.value="";$("lmsg").textContent="Listo: cuenta «"+u+"» traída. Entra con tu contraseña de siempre.";$("lmsg").className="pos"}})}
+$("traer").onclick=traerDatos;
 $("olvide").onclick=()=>{const us=Object.keys(cuentas());if(!us.length)return;
  panel("Olvidé mi contraseña",'<small>Las cuentas y los datos están guardados solo en este dispositivo. Elige tu usuario y escribe una contraseña nueva. Tus movimientos y ahorros no se borran.</small><select name="u">'+us.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join("")+'</select><input name="n" type="password" placeholder="Contraseña nueva (mínimo 4)" autocomplete="new-password" minlength="4" required>',"Guardar contraseña nueva",async v=>{
   const c=cuentas();if(!Object.hasOwn(c,v.u))return"Usuario no encontrado.";if(v.n.length<4)return"Mínimo 4 caracteres.";
