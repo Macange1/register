@@ -34,7 +34,7 @@ form{display:flex;flex-direction:column;gap:9px}.fin{display:flex;gap:8px;justif
 @media(max-width:640px){nav button{font-size:12px;padding:6px 5px}.lg{display:none}.sm{display:inline}}
 .pw{position:relative;display:block;width:100%}.pw input{width:100%;box-sizing:border-box;padding-right:46px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:19px;line-height:1;padding:8px 10px;cursor:pointer;width:auto}
 </style></head><body><main>
-<section id="login" class="card"><h1>Register</h1><h2 id="ltit" style="margin-top:14px">Iniciar sesión</h2><form id="fl"><input name="username" placeholder="Usuario" autocomplete="username" maxlength="30" required><input name="password" type="password" placeholder="Contraseña (mínimo 4)" autocomplete="current-password" minlength="4" required><label><input type="checkbox" name="recordar" checked> Mantener mi sesión iniciada</label><button class="pri" id="lbtn">Entrar</button></form><button type="button" id="cambiar">Crear mi cuenta</button><button type="button" id="olvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><button type="button" id="traer" class="mini" style="margin:6px auto 0">Traer mis datos de otro dispositivo</button><div id="lmsg" class="neg" role="alert"></div><small>La cuenta y los datos quedan solo en este navegador.</small></section>
+<section id="login" class="card"><h1>Register</h1><div id="nube"><h2 id="ntit" style="margin-top:14px">Iniciar sesión</h2><form id="fn"><input name="email" type="email" placeholder="Correo" autocomplete="email" autocapitalize="none" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" minlength="6" required><button class="pri" id="nbtn">Entrar</button></form><button type="button" id="ncambiar">Crear mi cuenta</button><button type="button" id="nolvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><button type="button" id="nlocalb" class="mini" style="margin:6px auto 0">Entrar con cuenta local (versión anterior)</button><div id="nmsg" class="neg" role="alert"></div><small>Tu cuenta queda guardada en la nube: entras desde cualquier dispositivo con tu correo.</small></div><div id="loc" hidden><h2 id="ltit" style="margin-top:14px">Iniciar sesión</h2><form id="fl"><input name="username" placeholder="Usuario" autocomplete="username" maxlength="30" required><input name="password" type="password" placeholder="Contraseña (mínimo 4)" autocomplete="current-password" minlength="4" required><label><input type="checkbox" name="recordar" checked> Mantener mi sesión iniciada</label><button class="pri" id="lbtn">Entrar</button></form><button type="button" id="cambiar">Crear mi cuenta</button><button type="button" id="olvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><button type="button" id="traer" class="mini" style="margin:6px auto 0">Traer mis datos de otro dispositivo</button><button type="button" id="nvolver" class="mini" style="margin:6px auto 0">Volver a la cuenta en la nube</button></div><div id="lmsg" class="neg" role="alert"></div><small>La cuenta y los datos quedan solo en este navegador.</small></section>
 <div id="app" hidden>
 <header><h1 id="logo" role="button" tabindex="0" title="Ir al inicio" style="cursor:pointer">◉ Register</h1><button id="fecha"></button><button id="umenu" class="mini" aria-label="Cuenta: usuario y contraseña">⋮</button><button id="salir" class="mini">Cerrar sesión</button></header>
 <div id="aviso" class="neg" role="alert"></div>
@@ -53,6 +53,7 @@ form{display:flex;flex-direction:column;gap:9px}.fin{display:flex;gap:8px;justif
 <nav><button data-v="inicio">Inicio</button><button data-v="indice">Índice</button><button data-v="ahorros">Ahorros</button><button data-v="fijos">Fijos</button><button data-v="reportes">Reportes</button><button data-v="ia"><span class="lg">Asistente IA</span><span class="sm">IA</span></button><button data-v="mas">Más</button></nav>
 </div></main>
 <dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id),r=n=>Math.round(n*100)/100,f=n=>(n<0?"-$":"$")+Math.abs(n).toFixed(2),suma=a=>r(a.reduce((s,x)=>s+x.monto,0));
 const neto=a=>r(a.reduce((s,x)=>s+(x.ret?-x.monto:x.monto),0));
@@ -297,7 +298,7 @@ function grafica(c,tit,pts){const s=el("section","sec");s.append(el("b","",tit))
 function pintarIndice(){const B=$("v-indice");B.textContent="";B.append(atras("Índice",()=>ver("inicio")));const c=el("div","idx"),h=el("div","cen");const ch=el("div","chips");[["30","30 días"],["90","90 días"],["todo","Todo"]].forEach(([k,t])=>ch.append(boton(t,()=>{rango=k;pintarIndice()},rango===k?"mini on":"mini")));h.append(ch);c.append(h);
  grafica(c,"Dinero total (lo que puedes gastar)",serieDisp());grafica(c,"Ahorro (con el valor del Bitcoin)",serieAh());B.append(c)}
 /* cuentas */
-$("umenu").onclick=()=>{const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="u1">Cambiar nombre de usuario</button><button type="button" id="u2">Cambiar contraseña</button><button type="button" id="u5">Pasar mis datos a otro dispositivo</button>'+(Object.keys(cuentas()).length>1?'<button type="button" id="u4" class="neg">Eliminar las demás cuentas</button>':"")+'<button type="button" id="u3">Cancelar</button></div>';
+$("umenu").onclick=()=>{if(nube)return menuNube();const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="u1">Cambiar nombre de usuario</button><button type="button" id="u2">Cambiar contraseña</button><button type="button" id="u5">Pasar mis datos a otro dispositivo</button>'+(Object.keys(cuentas()).length>1?'<button type="button" id="u4" class="neg">Eliminar las demás cuentas</button>':"")+'<button type="button" id="u3">Cancelar</button></div>';
  d.querySelector("h2").textContent="Cuenta: "+usuario;$("u3").onclick=()=>d.close();$("u5").onclick=()=>{d.close();exportarDatos()};$("u2").onclick=()=>{d.close();$("clave").click()};$("u1").onclick=()=>{d.close();cambiarUsuario()};if($("u4"))$("u4").onclick=()=>{d.close();borrarOtras()};d.showModal()};
 function borrarOtras(){const otras=Object.keys(cuentas()).filter(u=>u!==usuario);if(!otras.length)return;
  wInicio("Eliminar las demás cuentas",b=>{wTexto(b,"Se conserva solo la cuenta «"+usuario+"». Se eliminarán estas cuentas con TODOS sus movimientos y ahorros:");
@@ -327,6 +328,9 @@ function traerDatos(){panel("Traer mis datos",'<small>Pega aquí el código que 
   const u=o&&o.u;if(!u||!/^[a-z0-9ñ_.]{3,30}$/.test(u)||!o.cuenta||!o.cuenta.h||!o.datos)return"El código no es válido.";
   const pre="register-u-"+u+"-",cf="register-cfg-"+u;
   for(const k of Object.keys(o.datos))if(!(k.startsWith(pre)||k===cf))return"El código no es válido.";
+  if(nube){const np="register-u-"+usuario+"-",nc="register-cfg-"+usuario;bajando=true;Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));bajando=false;
+   Object.entries(o.datos).forEach(([k,x])=>localStorage.setItem(k.startsWith(pre)?np+k.slice(pre.length):nc,x));
+   Object.entries(o.pk||{}).forEach(([k,x])=>{if(k==="register-btc"||k==="register-precios")localStorage.setItem(k,x)});cargar();return}
   Object.keys(localStorage).filter(k=>k.startsWith(pre)||k===cf).forEach(k=>localStorage.removeItem(k));
   Object.entries(o.datos).forEach(([k,x])=>localStorage.setItem(k,x));
   Object.entries(o.pk||{}).forEach(([k,x])=>{if(k==="register-btc"||k==="register-precios")localStorage.setItem(k,x)});
@@ -346,18 +350,63 @@ function ver(v){try{sessionStorage.setItem("register-vista",v)}catch(e){}$("hola
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.v));
 let creando=false;
 function modo(c){creando=c;$("fl").password.autocomplete=c?"new-password":"current-password";$("ltit").textContent=c?"Crear mi cuenta":"Iniciar sesión";$("lbtn").textContent=c?"Crear cuenta":"Entrar";$("cambiar").textContent=c?"Ya tengo cuenta":"Crear mi cuenta";$("lmsg").textContent="";$("olvide").hidden=c||!Object.keys(cuentas()).length}
-function sesion(u){usuario=u;$("hola").textContent=u?"Hola, bienvenido, "+u.charAt(0).toUpperCase()+u.slice(1):"";$("login").hidden=!!u;$("app").hidden=!u;$("dlg").close();if(u){mes=hoy().slice(0,7);dia="";let vv="inicio";try{vv=sessionStorage.getItem("register-vista")||"inicio"}catch(e){}if(!$("v-"+vv))vv="inicio";cargar();ver(vv);if(tieneBTC())actualizarBTC()}else{vivoParar();try{sessionStorage.removeItem("register-vista")}catch(e){}}}
+function sesion(u){usuario=u;{const nn=(u||"").split("@")[0];$("hola").textContent=u?"Hola, bienvenido, "+nn.charAt(0).toUpperCase()+nn.slice(1):""}$("login").hidden=!!u;$("app").hidden=!u;$("dlg").close();if(u){mes=hoy().slice(0,7);dia="";let vv="inicio";try{vv=sessionStorage.getItem("register-vista")||"inicio"}catch(e){}if(!$("v-"+vv))vv="inicio";cargar();ver(vv);if(tieneBTC())actualizarBTC()}else{vivoParar();try{sessionStorage.removeItem("register-vista")}catch(e){}}}
 $("cambiar").onclick=()=>modo(!creando);
-$("salir").onclick=()=>{localStorage.removeItem("register-sesion");sesion(null);modo(false)};
+$("salir").onclick=async()=>{if(nube){try{await subir()}catch(e){}try{await sb.auth.signOut()}catch(e){}bajando=true;Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));bajando=false;nube=false;nubeUid=null}localStorage.removeItem("register-sesion");sesion(null);modo(false);verLogin("nube")};
 $("fl").onsubmit=async e=>{e.preventDefault();const F=e.target,u=F.username.value.trim().toLowerCase(),p=F.password.value,m=$("lmsg");m.textContent="";
  $("lmsg").className="neg";try{const c=cuentas(),existe=Object.hasOwn(c,u);if(!/^[a-z0-9ñ_.]{3,30}$/.test(u)){m.textContent="Usuario: 3 o más letras o números, sin espacios.";return}
   if(creando){if(existe){m.textContent="Ese usuario ya existe.";return}const sal=String(Math.random()).slice(2);c[u]={sal,h:await huella(p,sal)};poner("register-cuentas",c)}
   else if(!existe||await huella(p,c[u].sal)!==c[u].h){m.textContent="Usuario o contraseña incorrectos.";return}
   if(F.recordar.checked)localStorage.setItem("register-sesion",u);else localStorage.removeItem("register-sesion");sesion(u);F.reset()}catch(x){m.textContent="No se pudo acceder en este navegador."}};
+
+/* ===== cuenta en la nube (Supabase) ===== */
+const SB_URL="https://wzarkdmpbbljwmmdkkmr.supabase.co",SB_KEY="sb_publishable_ut2MzyLk0mLtOWdGoar6BA_9av8Lqzd";
+let sb=null,nube=false,nubeUid=null,bajando=false,pushT=null,nubeCreando=false;
+try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+const claveNube=k=>!!usuario&&(k.startsWith("register-u-"+usuario+"-")||k==="register-cfg-"+usuario);
+{const si=Storage.prototype.setItem,ri=Storage.prototype.removeItem;
+ Storage.prototype.setItem=function(k,v){si.call(this,k,v);if(this===localStorage&&nube&&!bajando&&(claveNube(k)||k==="register-btc"))pedirSubida()};
+ Storage.prototype.removeItem=function(k){ri.call(this,k);if(this===localStorage&&nube&&!bajando&&claveNube(k))pedirSubida()}}
+function pedirSubida(){clearTimeout(pushT);pushT=setTimeout(subir,1200)}
+function empaquetar(){const d={};Object.keys(localStorage).filter(claveNube).forEach(k=>d[k]=localStorage.getItem(k));["register-btc","register-precios"].forEach(k=>{const v=localStorage.getItem(k);if(v)d[k]=v});return d}
+async function subir(){if(!nube||!sb||!nubeUid)return;clearTimeout(pushT);
+ try{const{error}=await sb.from("snapshots").upsert({user_id:nubeUid,data:empaquetar(),updated_at:new Date().toISOString()});$("aviso").textContent=error?"⚠ No se pudo guardar en la nube (se reintentará).":"";if(error)pedirSubida()}
+ catch(e){$("aviso").textContent="⚠ Sin conexión: se guardará en la nube al volver.";pedirSubida()}}
+async function bajar(){if(!sb)return;
+ try{const{data,error}=await sb.from("snapshots").select("data").maybeSingle();if(error)throw error;
+  if(data&&data.data&&Object.keys(data.data).some(k=>k.startsWith("register-u-")||k.startsWith("register-cfg-"))){
+   const d=data.data,pre="register-u-"+usuario+"-",cf="register-cfg-"+usuario;bajando=true;
+   Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));
+   Object.entries(d).forEach(([k,x])=>{if(k.startsWith(pre)||k===cf||k==="register-btc"||k==="register-precios")localStorage.setItem(k,x)});bajando=false;cargar()}
+  else await subir()}
+ catch(e){bajando=false;$("aviso").textContent="⚠ No se pudo traer tus datos de la nube."}}
+async function entrarNube(user){nube=true;nubeUid=user.id;localStorage.removeItem("register-sesion");sesion((user.email||"").toLowerCase());await bajar()}
+function verLogin(m){$("nube").hidden=m!=="nube";$("loc").hidden=m!=="loc"}
+function modoNube(c){nubeCreando=c;$("ntit").textContent=c?"Crear mi cuenta":"Iniciar sesión";$("nbtn").textContent=c?"Crear cuenta":"Entrar";$("ncambiar").textContent=c?"Ya tengo cuenta":"Crear mi cuenta";$("fn").password.autocomplete=c?"new-password":"current-password";$("nmsg").textContent="";$("nolvide").hidden=c}
+$("ncambiar").onclick=()=>modoNube(!nubeCreando);
+$("nlocalb").onclick=()=>verLogin("loc");$("nvolver").onclick=()=>verLogin("nube");
+$("fn").onsubmit=async e=>{e.preventDefault();const F=e.target,m=$("nmsg"),em=F.email.value.trim().toLowerCase(),p=F.password.value;m.className="neg";m.textContent="";
+ if(!sb){m.textContent="No se pudo conectar con el servidor. Revisa tu internet.";return}
+ if(p.length<6){m.textContent="La contraseña debe tener mínimo 6 caracteres.";return}
+ $("nbtn").disabled=true;
+ try{let r;if(nubeCreando){r=await sb.auth.signUp({email:em,password:p});if(!r.error&&!r.data.session){m.textContent="Cuenta creada. Revisa tu correo para confirmarla y luego entra.";return}}
+  else r=await sb.auth.signInWithPassword({email:em,password:p});
+  if(r.error){const t=(r.error.message||"").toLowerCase();m.textContent=t.includes("invalid login")?"Correo o contraseña incorrectos.":t.includes("already")?"Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».":t.includes("valid email")||t.includes("invalid")?"Escribe un correo válido.":"No se pudo: "+r.error.message;return}
+  F.reset();await entrarNube(r.data.session.user)}
+ catch(x){m.textContent="No se pudo conectar con el servidor. Revisa tu internet."}finally{$("nbtn").disabled=false}};
+$("nolvide").onclick=async()=>{const em=$("fn").email.value.trim().toLowerCase(),m=$("nmsg");m.className="neg";if(!em){m.textContent="Escribe primero tu correo arriba.";return}
+ try{const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;m.className="pos";m.textContent="Listo. Si el correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva."}catch(x){m.textContent="No se pudo enviar el correo. Intenta más tarde."}};
+function menuNube(){const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="m2">Cambiar contraseña</button><button type="button" id="m3">Traer datos de un código (versión anterior)</button><button type="button" id="m1">Cancelar</button></div>';
+ d.querySelector("h2").textContent="Cuenta: "+usuario;$("m1").onclick=()=>d.close();$("m2").onclick=()=>{d.close();cambiarClaveNube()};$("m3").onclick=()=>{d.close();traerDatos()};d.showModal()}
+function cambiarClaveNube(){panel("Cambiar contraseña",'<input name="n" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password" minlength="6" required>',"Guardar",async v=>{
+ if(v.n.length<6)return"Mínimo 6 caracteres.";const{error}=await sb.auth.updateUser({password:v.n});if(error)return"No se pudo cambiar: "+error.message})}
+if(sb){sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY")setTimeout(cambiarClaveNube,300)})}
 /* limpieza única: deja solo la cuenta "mia" (las demás se guardan en una papelera interna) */
 try{if(!localStorage.getItem("register-limpieza-1")){const c=cuentas();if(Object.hasOwn(c,"mia")&&Object.keys(c).length>1){const pap=leer("register-papelera",{});
  Object.keys(c).filter(u=>u!=="mia").forEach(u=>{const ks=Object.keys(localStorage).filter(k=>k.startsWith("register-u-"+u+"-")||k==="register-cfg-"+u);pap[u]={cuenta:c[u],datos:Object.fromEntries(ks.map(k=>[k,localStorage.getItem(k)]))};ks.forEach(k=>localStorage.removeItem(k));delete c[u]});
  poner("register-papelera",pap);poner("register-cuentas",c);const g=localStorage.getItem("register-sesion");if(g&&g!=="mia")localStorage.removeItem("register-sesion")}
  localStorage.setItem("register-limpieza-1","1")}}catch(e){}
 try{const c=cuentas(),g=localStorage.getItem("register-sesion");if(!Object.keys(c).length)modo(true);else if(g&&Object.hasOwn(c,g))sesion(g)}catch(x){$("lmsg").textContent="Este navegador no permite guardar datos."}
+verLogin("nube");modoNube(false);
+if(sb&&!usuario){sb.auth.getSession().then(({data})=>{if(data&&data.session&&!usuario)entrarNube(data.session.user)}).catch(()=>{})}
 </script></body></html>
