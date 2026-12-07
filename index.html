@@ -304,12 +304,12 @@ function ver(v){try{sessionStorage.setItem("register-vista",v)}catch(e){}$("hola
 ["inicio","todos","indice","ahorros","fijos","reportes","ia","mas"].forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.v===v?"on":"");
  if(v==="ahorros"){gAb="";pintarAhorros()}if(v==="indice")pintarIndice();if(v==="todos"){ttipo="";tq="";$("v-todos").textContent="";pintarTodos();window.scrollTo(0,0)}if((v==="ahorros"||v==="indice")&&tieneBTC())actualizarBTC()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ver(b.dataset.v));
-function sesion(u){usuario=u;{const nn=(u||"").split("@")[0];$("hola").textContent=u?"Hola, bienvenido, "+nn.charAt(0).toUpperCase()+nn.slice(1):""}$("login").hidden=!!u;$("app").hidden=!u;$("dlg").close();if(u){mes=hoy().slice(0,7);dia="";let vv="inicio";try{vv=sessionStorage.getItem("register-vista")||"inicio"}catch(e){}if(!$("v-"+vv))vv="inicio";cargar();ver(vv);if(tieneBTC())actualizarBTC()}else{vivoParar();try{sessionStorage.removeItem("register-vista")}catch(e){}}}
-$("salir").onclick=async()=>{if(nube){try{await subir()}catch(e){}try{await sb.auth.signOut()}catch(e){}bajando=true;Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));bajando=false;nube=false;nubeUid=null}localStorage.removeItem("register-sesion");sesion(null);verLogin("nube")};
+function sesion(u){usuario=u;{const nn=nombreVis||(u||"").split("@")[0];$("hola").textContent=u?"Hola, bienvenido, "+nn.charAt(0).toUpperCase()+nn.slice(1):""}$("login").hidden=!!u;$("app").hidden=!u;$("dlg").close();if(u){mes=hoy().slice(0,7);dia="";let vv="inicio";try{vv=sessionStorage.getItem("register-vista")||"inicio"}catch(e){}if(!$("v-"+vv))vv="inicio";cargar();ver(vv);if(tieneBTC())actualizarBTC()}else{vivoParar();try{sessionStorage.removeItem("register-vista")}catch(e){}}}
+$("salir").onclick=async()=>{if(nube){try{await subir()}catch(e){}try{await sb.auth.signOut()}catch(e){}bajando=true;Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));bajando=false;nube=false;nubeUid=null;nombreVis=""}localStorage.removeItem("register-sesion");sesion(null);verLogin("nube")};
 
 /* ===== cuenta en la nube (Supabase) ===== */
 const SB_URL="https://wzarkdmpbbljwmmdkkmr.supabase.co",SB_KEY="sb_publishable_ut2MzyLk0mLtOWdGoar6BA_9av8Lqzd";
-let sb=null,nube=false,nubeUid=null,bajando=false,pushT=null,nubeCreando=false;
+let nombreVis="",sb=null,nube=false,nubeUid=null,bajando=false,pushT=null,nubeCreando=false;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 const claveNube=k=>!!usuario&&(k.startsWith("register-u-"+usuario+"-")||k==="register-cfg-"+usuario);
 {const si=Storage.prototype.setItem,ri=Storage.prototype.removeItem;
@@ -330,7 +330,7 @@ async function bajar(){if(!sb)return;
  catch(e){bajando=false;$("aviso").textContent="⚠ No se pudo traer tus datos de la nube."}}
 function limpiarLocal(){try{bajando=true;["register-cuentas","register-papelera","register-limpieza-1","register-sesion"].forEach(k=>localStorage.removeItem(k));
  Object.keys(localStorage).filter(k=>(k.startsWith("register-u-")||k.startsWith("register-cfg-"))&&!k.includes("@")).forEach(k=>localStorage.removeItem(k))}catch(e){}finally{bajando=false}}
-async function entrarNube(user){nube=true;nubeUid=user.id;localStorage.removeItem("register-sesion");sesion((user.email||"").toLowerCase());await bajar()}
+async function entrarNube(user){nube=true;nubeUid=user.id;nombreVis=(user.user_metadata&&user.user_metadata.nombre)||"";localStorage.removeItem("register-sesion");sesion((user.email||"").toLowerCase());await bajar()}
 function verLogin(){$("nube").hidden=false}
 function modoNube(c){nubeCreando=c;$("ntit").textContent=c?"Crear mi cuenta":"Iniciar sesión";$("nbtn").textContent=c?"Crear cuenta":"Entrar";$("ncambiar").textContent=c?"Ya tengo cuenta":"Crear mi cuenta";$("fn").password.autocomplete=c?"new-password":"current-password";$("nmsg").textContent="";$("nolvide").hidden=c}
 $("ncambiar").onclick=()=>modoNube(!nubeCreando);
@@ -345,8 +345,11 @@ $("fn").onsubmit=async e=>{e.preventDefault();const F=e.target,m=$("nmsg"),em=F.
  catch(x){m.textContent="No se pudo conectar con el servidor. Revisa tu internet."}finally{$("nbtn").disabled=false}};
 $("nolvide").onclick=async()=>{const em=$("fn").email.value.trim().toLowerCase(),m=$("nmsg");m.className="neg";if(!em){m.textContent="Escribe primero tu correo arriba.";return}
  try{const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;m.className="pos";m.textContent="Listo. Si el correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva."}catch(x){m.textContent="No se pudo enviar el correo. Intenta más tarde."}};
-function menuNube(){const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="m2">Cambiar contraseña</button><button type="button" id="m1">Cancelar</button></div>';
- d.querySelector("h2").textContent="Cuenta: "+usuario;$("m1").onclick=()=>d.close();$("m2").onclick=()=>{d.close();cambiarClaveNube()};d.showModal()}
+function menuNube(){const d=$("dlg");d.innerHTML='<h2></h2><div class="acc" style="gap:8px"><button type="button" id="m4">Cambiar nombre de usuario</button><button type="button" id="m2">Cambiar contraseña</button><button type="button" id="m1">Cancelar</button></div>';
+ d.querySelector("h2").textContent="Cuenta: "+usuario;$("m1").onclick=()=>d.close();$("m4").onclick=()=>{d.close();cambiarNombreNube()};$("m2").onclick=()=>{d.close();cambiarClaveNube()};d.showModal()}
+function cambiarNombreNube(){panel("Cambiar nombre de usuario",'<small>Es el nombre que sale en tu saludo. Tu correo para entrar no cambia ni tus datos.</small><input name="n" placeholder="Nombre nuevo" maxlength="30" autocomplete="off" required>',"Guardar",async v=>{
+ const n=v.n.trim();if(n.length<2)return"Escribe al menos 2 letras.";if(!/^[\p{L}\p{N}_. -]{2,30}$/u.test(n))return"Usa solo letras, números, espacios, punto o guion.";
+ const{error}=await sb.auth.updateUser({data:{nombre:n}});if(error)return"No se pudo cambiar: "+error.message;nombreVis=n;$("hola").textContent="Hola, bienvenido, "+n.charAt(0).toUpperCase()+n.slice(1)})}
 function cambiarClaveNube(){panel("Cambiar contraseña",'<input name="n" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password" minlength="6" required>',"Guardar",async v=>{
  if(v.n.length<6)return"Mínimo 6 caracteres.";const{error}=await sb.auth.updateUser({password:v.n});if(error)return"No se pudo cambiar: "+error.message})}
 $("clave").onclick=()=>cambiarClaveNube();
