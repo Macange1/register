@@ -5,6 +5,9 @@
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--tx:#17211d;--mu:#64716b;--ac:#0f766e;--bd:#dde4e1;--bad:#b91c1c;--ok:#15803d}
 @media(prefers-color-scheme:dark){:root{--bg:#101513;--card:#1a211e;--tx:#e8efec;--mu:#97a59f;--ac:#2dd4bf;--bd:#2c3632;--bad:#f87171;--ok:#4ade80}}
+html[data-tema=claro]{--bg:#f4f6f5;--card:#fff;--tx:#17211d;--mu:#64716b;--ac:#0f766e;--bd:#dde4e1;--bad:#b91c1c;--ok:#15803d;color-scheme:light}
+html[data-tema=oscuro]{--bg:#101513;--card:#1a211e;--tx:#e8efec;--mu:#97a59f;--ac:#2dd4bf;--bd:#2c3632;--bad:#f87171;--ok:#4ade80;color-scheme:dark}
+.tb{font-size:17px;line-height:1;padding:5px 10px}#login{position:relative}#login .tb{position:absolute;top:10px;right:10px}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
 main{max-width:900px;margin:auto;padding:12px 12px 84px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 input,select,button,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:8px 11px;min-width:0;max-width:100%}
@@ -33,10 +36,10 @@ form{display:flex;flex-direction:column;gap:9px}.fin{display:flex;gap:8px;justif
 .sm{display:none}nav{overflow-x:auto}
 @media(max-width:640px){nav button{font-size:12px;padding:6px 5px}.lg{display:none}.sm{display:inline}}
 .pw{position:relative;display:block;width:100%}.pw input{width:100%;box-sizing:border-box;padding-right:46px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:19px;line-height:1;padding:8px 10px;cursor:pointer;width:auto}
-</style></head><body><main>
-<section id="login" class="card"><h1>Register</h1><div id="nube"><h2 id="ntit" style="margin-top:14px">Iniciar sesión</h2><form id="fn"><input name="email" type="email" placeholder="Correo" autocomplete="email" autocapitalize="none" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" minlength="6" required><button class="pri" id="nbtn">Entrar</button></form><button type="button" id="ncambiar">Crear mi cuenta</button><button type="button" id="nolvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><div id="nmsg" class="neg" role="alert"></div><small>Tu cuenta queda guardada en la nube: entras desde cualquier dispositivo con tu correo.</small></div><div id="lmsg" class="neg" role="alert"></div><small>La cuenta y los datos quedan solo en este navegador.</small></section>
+</style><script>try{var t=localStorage.getItem("register-tema");if(t==="claro"||t==="oscuro")document.documentElement.setAttribute("data-tema",t)}catch(e){}</script></head><body><main>
+<section id="login" class="card"><button id="tema2" class="mini tb" type="button" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema"></button><h1>Register</h1><div id="nube"><h2 id="ntit" style="margin-top:14px">Iniciar sesión</h2><form id="fn"><input name="email" type="email" placeholder="Correo" autocomplete="email" autocapitalize="none" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" minlength="6" required><button class="pri" id="nbtn">Entrar</button></form><button type="button" id="ncambiar">Crear mi cuenta</button><button type="button" id="nolvide" class="mini" style="margin:6px auto 0">Olvidé mi contraseña</button><div id="nmsg" class="neg" role="alert"></div><small>Tu cuenta queda guardada en la nube: entras desde cualquier dispositivo con tu correo.</small></div></section>
 <div id="app" hidden>
-<header><h1 id="logo" role="button" tabindex="0" title="Ir al inicio" style="cursor:pointer">◉ Register</h1><button id="fecha"></button><button id="umenu" class="mini" aria-label="Cuenta: usuario y contraseña">⋮</button><button id="salir" class="mini">Cerrar sesión</button></header>
+<header><h1 id="logo" role="button" tabindex="0" title="Ir al inicio" style="cursor:pointer">◉ Register</h1><button id="fecha"></button><button id="tema" class="mini tb" type="button" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema"></button><button id="umenu" class="mini" aria-label="Cuenta: usuario y contraseña">⋮</button><button id="salir" class="mini">Cerrar sesión</button></header>
 <div id="aviso" class="neg" role="alert"></div>
 <h2 id="hola" style="margin:6px 4px 12px;font-size:20px;font-weight:600"></h2>
 <div id="v-inicio" class="grid">
@@ -354,6 +357,14 @@ function cambiarClaveNube(){panel("Cambiar contraseña",'<input name="n" type="p
  if(v.n.length<6)return"Mínimo 6 caracteres.";const{error}=await sb.auth.updateUser({password:v.n});if(error)return"No se pudo cambiar: "+error.message})}
 $("clave").onclick=()=>cambiarClaveNube();
 if(sb){sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY")setTimeout(cambiarClaveNube,300)})}
+
+/* tema claro / oscuro */
+function temaActual(){const t=document.documentElement.getAttribute("data-tema");return t||(matchMedia("(prefers-color-scheme:dark)").matches?"oscuro":"claro")}
+function pintarTema(){const t=temaActual();["tema","tema2"].forEach(i=>{const b=$(i);if(b){b.textContent=t==="oscuro"?"☀":"☾";b.title=t==="oscuro"?"Cambiar a tema claro":"Cambiar a tema oscuro"}});
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute("content",t==="oscuro"?"#101513":"#f4f6f5")}
+function cambiarTema(){const n=temaActual()==="oscuro"?"claro":"oscuro";document.documentElement.setAttribute("data-tema",n);try{localStorage.setItem("register-tema",n)}catch(e){}pintarTema()}
+$("tema").onclick=cambiarTema;$("tema2").onclick=cambiarTema;pintarTema();
+try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(!document.documentElement.getAttribute("data-tema"))pintarTema()})}catch(e){}
 verLogin("nube");modoNube(false);
 if(sb&&!usuario){sb.auth.getSession().then(({data})=>{if(data&&data.session&&!usuario)entrarNube(data.session.user)}).catch(()=>{})}
 </script></body></html>
