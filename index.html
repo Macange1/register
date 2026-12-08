@@ -217,7 +217,7 @@ setInterval(()=>{if(!document.hidden&&usuario&&data&&tieneCripto())actualizarCri
 const valorG=(g,p)=>g.tipo==="btc"?(p>0?r(g.qty*p):g.costo):g.tipo==="cripto"?(PR[g.sym]&&PR[g.sym].p>0?g.qty*PR[g.sym].p:g.costo):g.saldo;
 const gruposHasta=m=>{const G={};ahorrosHasta(m).forEach(e=>aplicar(G,e));return Object.entries(G).filter(([k,g])=>esC(g)?g.qty>0:Math.abs(g.saldo)>=0.005)};
 function resumenAh(){const gs=gruposHasta(mes);let v=0,bv=0,bc=0;gs.forEach(([k,g])=>{const x=valorG(g,BTC.p);v+=x;if(g.tipo==="btc"){bv+=x;bc+=g.costo}});return{gs,v:r(v),v3:v,bv:r(bv),bc:r(bc)}}
-const f3=n=>(n<0?"-$":"$")+Math.abs(n).toFixed(3);
+const f3=n=>(n<0?"-$":"$")+Math.abs(n).toFixed(2);
 const tieneBTC=()=>{try{return gruposHasta(mes).some(([k,g])=>g.tipo==="btc")}catch(e){return false}};
 const dHoy=v=>BTC.c!=null&&BTC.p>0?r(v-v/(1+BTC.c/100)):null;
 const dispo=()=>{const a=acumulado();return r(cfg.inicial+a.t-a.a)};
