@@ -103,6 +103,7 @@ function filtrados(){const q=$("fbus").value.trim().toLowerCase(),de=$("fdes").v
  const rec=(a,b)=>b.fecha.localeCompare(a.fecha)||orden(b)-orden(a);
  l.sort(o==="ant"?(a,b)=>rec(b,a):o==="may"?(a,b)=>b.monto-a.monto||rec(a,b):o==="men"?(a,b)=>a.monto-b.monto||rec(a,b):rec);
  $("fcont").textContent=$("filtros").hidden?"":"Mostrando "+l.length+" de "+todos.length+" movimientos del mes";return l}
+let movExp=false;
 function pintar(){vivo();
  const[y,m]=mes.split("-").map(Number);$("fecha").textContent=(dia?Number(dia.slice(8))+" ":"")+MES[m-1]+" "+y+" ▼";
  const ac=acumulado(),real=r(cfg.inicial+ac.t),total=r(real-ac.a),pend=suma(data.prev.filter(p=>!p.pagado)),AH=resumenAh();
@@ -114,9 +115,10 @@ function pintar(){vivo();
  const barra=(k,tit,v,o)=>{const[t,p,b,d]=k;$(t).textContent=tit;$(p).textContent=o?Math.round(Math.max(0,v)/o*100)+"%":"";$(b).value=o?Math.max(0,Math.min(100,v/o*100)):0;$(d).textContent=o?f(v)+" de "+f(o)+(v>=o?" · ¡Meta cumplida!":" · faltan "+f(r(o-v))):f(v)+" · sin meta (⋮ → Editar metas)"};
  barra(["mt","mp","bm","mm"],"Meta de "+MES[m-1],am,data.meta);barra(["at","ap","ba","ma"],"Meta anual "+y+(cfg.anual?"":" (mensual × 12)"),aa,anual);
  const sel=$("fcat"),v=sel.value;sel.textContent="";sel.add(new Option("Todas las categorías",""));[...new Set(movimientos().map(x=>x.cat))].forEach(c=>sel.add(new Option(c,c)));sel.value=[...sel.options].some(o=>o.value===v)?v:"";
- const M=$("movs");M.textContent="";filtrados().forEach(x=>{const n=document.createElement("b");n.className=x.t==="Ingreso"?"pos":x.t==="Gasto"?"neg":"";n.textContent=(x.t==="Ingreso"?"+":x.t==="Gasto"?"−":x.ret?"−":"+")+f(x.monto);
+ const M=$("movs");M.textContent="";const LIM=12,tot=filtrados(),vis=movExp?tot:tot.slice(0,LIM);vis.forEach(x=>{const n=document.createElement("b");n.className=x.t==="Ingreso"?"pos":x.t==="Gasto"?"neg":"";n.textContent=(x.t==="Ingreso"?"+":x.t==="Gasto"?"−":x.ret?"−":"+")+f(x.monto);
   fila(M,x.nombre||x.cat,[x.fecha.slice(8)+"/"+x.fecha.slice(5,7),x.cat,x.t==="Ahorro"?[x.lugar,x.btc?x.btc+" "+(x.sym||"BTC"):""].filter(Boolean).join(" · "):"",x.desc].filter(Boolean).join(" · "),[n,boton("⋮",()=>menu(x))])});
  if(!M.children.length)fila(M,"Sin movimientos","en este período",[]);
+ if(tot.length>LIM){const bm=boton(movExp?"Ver menos":"Ver más ("+(tot.length-LIM)+" más)",()=>{movExp=!movExp;pintar()});bm.style.width="100%";bm.style.marginTop="8px";M.append(bm)}
  const F=$("fijos");F.textContent="";data.prev.forEach(p=>fila(F,p.nombre+" · "+f(p.monto),p.pagado?"✔ Pagado":"Pendiente",[...(p.pagado?[]:[boton("Pagar",()=>{p.pagado=true;data.gas.push({id:id(),prev:p.id,nombre:p.nombre,monto:p.monto,cat:"Fijo",fecha:fechaNueva()});guardar()})]),borrar(()=>{data.prev=data.prev.filter(z=>z.id!==p.id);guardar()},p.nombre+" · "+f(p.monto))]));
  if(!F.children.length)fila(F,"Sin gastos fijos","agrega tus pagos de cada mes",[]);
  const R=$("rep");R.textContent="";linea(R,"Ingresos del mes",f(suma(data.ing)));linea(R,"Gastos del mes",f(suma(data.gas)));linea(R,"Ahorrado en el mes",f(am));
