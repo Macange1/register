@@ -375,13 +375,19 @@ const claveNube=k=>!!usuario&&(k.startsWith("register-u-"+usuario+"-")||k==="reg
 {const si=Storage.prototype.setItem,ri=Storage.prototype.removeItem;
  Storage.prototype.setItem=function(k,v){si.call(this,k,v);if(this===localStorage&&nube&&!bajando&&(claveNube(k)||k==="register-btc"))pedirSubida()};
  Storage.prototype.removeItem=function(k){ri.call(this,k);if(this===localStorage&&nube&&!bajando&&claveNube(k))pedirSubida()}}
-function pedirSubida(){clearTimeout(pushT);pushT=setTimeout(subir,1200)}
+const PEND="register-pend";
+const pendiente=()=>{try{const p=localStorage.getItem(PEND)||"";return !!usuario&&p.startsWith(usuario+"|")}catch(e){return false}};
+let ultBajada=0;
+function pedirSubida(){try{localStorage.setItem(PEND,usuario+"|"+Date.now())}catch(e){}clearTimeout(pushT);pushT=setTimeout(subir,400)}
+document.addEventListener("visibilitychange",()=>{if(!nube||!usuario)return;if(document.hidden){if(pendiente())subir()}else if(!pendiente()&&Date.now()-ultBajada>20000)bajar()});
+addEventListener("pagehide",()=>{if(nube&&pendiente())subir()});
 function empaquetar(){const d={};Object.keys(localStorage).filter(claveNube).forEach(k=>d[k]=localStorage.getItem(k));["register-btc","register-precios"].forEach(k=>{const v=localStorage.getItem(k);if(v)d[k]=v});return d}
-async function subir(){if(!nube||!sb||!nubeUid)return;clearTimeout(pushT);
- try{const{error}=await sb.from("snapshots").upsert({user_id:nubeUid,data:empaquetar(),updated_at:new Date().toISOString()});$("aviso").textContent=error?"⚠ No se pudo guardar en la nube (se reintentará).":"";if(error)pedirSubida()}
+async function subir(){if(!nube||!sb||!nubeUid)return;clearTimeout(pushT);const marca=localStorage.getItem(PEND);
+ try{const{error}=await sb.from("snapshots").upsert({user_id:nubeUid,data:empaquetar(),updated_at:new Date().toISOString()});$("aviso").textContent=error?"⚠ No se pudo guardar en la nube (se reintentará).":"";if(error)pedirSubida();else if(localStorage.getItem(PEND)===marca)localStorage.removeItem(PEND)}
  catch(e){$("aviso").textContent="⚠ Sin conexión: se guardará en la nube al volver.";pedirSubida()}}
-async function bajar(){if(!sb)return;
- try{const{data,error}=await sb.from("snapshots").select("data").maybeSingle();if(error)throw error;
+async function bajar(){if(!sb)return;ultBajada=Date.now();
+ try{if(pendiente()&&Object.keys(localStorage).some(claveNube)){await subir();cargar();return}
+  const{data,error}=await sb.from("snapshots").select("data").maybeSingle();if(error)throw error;
   if(data&&data.data&&Object.keys(data.data).some(k=>k.startsWith("register-u-")||k.startsWith("register-cfg-"))){
    const d=data.data,pre="register-u-"+usuario+"-",cf="register-cfg-"+usuario;bajando=true;
    Object.keys(localStorage).filter(claveNube).forEach(k=>localStorage.removeItem(k));
